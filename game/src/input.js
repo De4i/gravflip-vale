@@ -1,9 +1,10 @@
-// Keyboard and mouse. Held keys walk and jump; the mouse aims at a cell; left click digs and right
-// click places; 1 to 3 pick the block. One-shot presses (start, pause, restart) are queued as bit
-// flags and taken once by the loop.
-
+// Keyboard and mouse. Held keys walk and jump; the mouse aims at a cell; left click or X digs, right
+// click or C places; 1 to 4 pick a block; G flips gravity; R restarts. One-shot presses are queued as
+// bit flags and taken once by the loop.
 export const ACTION_CONFIRM = 1;
 export const ACTION_PAUSE = 2;
+export const ACTION_FLIP = 4;
+export const ACTION_RESTART = 8;
 
 export function createInput(canvas, view) {
   const held = new Set();
@@ -14,7 +15,9 @@ export function createInput(canvas, view) {
   window.addEventListener('keydown', (event) => {
     if (['Space', 'Enter'].includes(event.code) && !event.repeat) actions |= ACTION_CONFIRM;
     if (['KeyP', 'Escape'].includes(event.code) && !event.repeat) actions |= ACTION_PAUSE;
-    if (/^Digit[1-3]$/.test(event.code)) slot = Number(event.code.slice(5)) - 1;
+    if (event.code === 'KeyG' && !event.repeat) actions |= ACTION_FLIP;
+    if (event.code === 'KeyR' && !event.repeat) actions |= ACTION_RESTART;
+    if (/^Digit[1-4]$/.test(event.code)) slot = Number(event.code.slice(5)) - 1;
     held.add(event.code);
     if (event.code.startsWith('Arrow') || event.code === 'Space') event.preventDefault();
   });
@@ -48,7 +51,7 @@ export function createInput(canvas, view) {
       return taken;
     },
     takeClicks() {
-      const clicks = { dig: mouse.dig, place: mouse.place };
+      const clicks = { dig: mouse.dig || held.has('KeyX'), place: mouse.place || held.has('KeyC') };
       mouse.dig = false;
       mouse.place = false;
       return clicks;
